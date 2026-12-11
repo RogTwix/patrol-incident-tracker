@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: patrol-incident-tracker-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: patrol_incidents
+      POSTGRES_USER: patrol
+      POSTGRES_PASSWORD: patrol
+    ports:
+      - "5432:5432"
+    volumes:
+      - patrol-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patrol -d patrol_incidents"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  patrol-postgres-data:

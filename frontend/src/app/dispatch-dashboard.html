@@ -1,0 +1,177 @@
+<div class="console-shell">
+  <header class="topbar">
+    <div class="app-identity">
+      <span class="identity-mark" aria-hidden="true">PT</span>
+      <span>Patrol Incident Tracker</span>
+      <span class="identity-divider"></span>
+      <span class="identity-section">Operations</span>
+    </div>
+    <button class="refresh-button" type="button" (click)="loadIncidents()" [disabled]="isLoading()">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13 6.5a5.25 5.25 0 1 0 .4 2M13 3.5v3h-3" />
+      </svg>
+      Refresh
+    </button>
+  </header>
+
+  <main class="main-content">
+    <section class="toolbar" aria-label="Incident list controls">
+      <div class="toolbar-title">
+        <h1>Incidents</h1>
+        <span class="result-count">{{ filteredIncidents().length }}</span>
+      </div>
+      <label class="filter-control">
+        <span>Status</span>
+        <select
+          name="statusFilter"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="setStatusFilter($event)"
+        >
+          <option value="ALL">All statuses</option>
+          <option value="OPEN">Open</option>
+          <option value="IN_PROGRESS">In progress</option>
+          <option value="RESOLVED">Resolved</option>
+        </select>
+      </label>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="message message-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" (click)="loadIncidents()">Retry</button>
+      </div>
+    }
+    @if (notice()) {
+      <div class="message message-success" role="status">{{ notice() }}</div>
+    }
+
+    <section class="create-panel" aria-labelledby="create-heading">
+      <h2 id="create-heading">New incident</h2>
+      <form #incidentForm="ngForm" (ngSubmit)="createIncident(incidentForm)">
+        <label class="form-field title-field">
+          <span>Title <b>*</b></span>
+          <input
+            type="text"
+            name="title"
+            [(ngModel)]="newIncident.title"
+            #titleField="ngModel"
+            placeholder="Incident title"
+            maxlength="160"
+            required
+          />
+          @if (titleField.invalid && titleField.touched) {
+            <small class="field-error">Title required.</small>
+          }
+        </label>
+        <label class="form-field description-field">
+          <span>Description</span>
+          <input
+            type="text"
+            name="description"
+            [(ngModel)]="newIncident.description"
+            placeholder="Details"
+          />
+        </label>
+        <label class="form-field location-field">
+          <span>Location</span>
+          <input
+            type="text"
+            name="location"
+            [(ngModel)]="newIncident.location"
+            placeholder="Location"
+          />
+        </label>
+        <label class="form-field priority-field">
+          <span>Priority</span>
+          <select name="priority" [(ngModel)]="newIncident.priority">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+        </label>
+        <button class="submit-button" type="submit" [disabled]="incidentForm.invalid || isSubmitting()">
+          @if (isSubmitting()) {
+            Saving
+          } @else {
+            Add incident
+          }
+        </button>
+      </form>
+    </section>
+
+    <section class="table-panel" aria-labelledby="table-heading">
+      <div class="table-heading">
+        <h2 id="table-heading">Incident log</h2>
+        <span>{{ filteredIncidents().length }} records</span>
+      </div>
+      <div class="table-scroll">
+        <table class="incident-table">
+          <thead>
+            <tr>
+              <th class="id-column" scope="col">ID</th>
+              <th scope="col">Incident</th>
+              <th scope="col">Location</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reported</th>
+              <th class="actions-heading" scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading()) {
+              <tr><td class="table-state" colspan="7">Loading...</td></tr>
+            } @else if (filteredIncidents().length === 0) {
+              <tr><td class="table-state" colspan="7">No incidents found.</td></tr>
+            } @else {
+              @for (incident of filteredIncidents(); track incident.id) {
+                <tr>
+                  <td class="id-cell" data-label="ID">{{ incident.id }}</td>
+                  <td class="incident-cell" data-label="INCIDENT">
+                    <span class="incident-title">{{ incident.title }}</span>
+                    @if (incident.description) {
+                      <span class="incident-description">{{ incident.description }}</span>
+                    }
+                  </td>
+                  <td class="location-cell" data-label="LOCATION">{{ incident.location || '—' }}</td>
+                  <td data-label="PRIORITY">
+                    <span class="badge" [class]="'badge ' + priorityClass(incident.priority)">
+                      {{ incident.priority.replace('_', ' ') }}
+                    </span>
+                  </td>
+                  <td data-label="STATUS">
+                    <span class="badge" [class]="'badge ' + statusClass(incident.status)">
+                      {{ incident.status.replace('_', ' ') }}
+                    </span>
+                  </td>
+                  <td class="timestamp-cell" data-label="REPORTED">
+                    {{ incident.createdAt | date: 'yyyy-MM-dd HH:mm' }}
+                  </td>
+                  <td class="actions-cell" data-label="ACTIONS">
+                    @if (incident.status !== 'RESOLVED') {
+                      <button
+                        class="action-button"
+                        type="button"
+                        [disabled]="busyIncidentId() === incident.id"
+                        (click)="advanceStatus(incident)"
+                      >
+                        {{ statusActionLabel(incident.status) }}
+                      </button>
+                    }
+                    <button
+                      class="action-button delete-action"
+                      type="button"
+                      [disabled]="busyIncidentId() === incident.id"
+                      (click)="deleteIncident(incident)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
